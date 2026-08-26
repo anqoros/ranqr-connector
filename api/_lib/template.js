@@ -83,9 +83,14 @@ function siteChrome() {
 
 function pageShell({ title, metaDescription, canonicalUrl, bodyHtml, noindex = false, schemaGraph = [] }) {
   const chrome = siteChrome();
+  // Escape '<' so a literal "</script>" inside any field feeding this graph
+  // (FAQ text, article title/description) can't close this tag early.
+  // JSON.stringify guarantees valid JSON syntax, not valid HTML syntax --
+  // the HTML parser reads "</script>" as the tag's end regardless of JSON
+  // string context. The unicode escape for '<' is valid JSON and round-trips.
   const schema =
     schemaGraph.length
-      ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': schemaGraph })}</script>`
+      ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': schemaGraph }).replace(/</g, '\\u003c')}</script>`
       : '';
   return `<!doctype html>
 <html lang="en">
