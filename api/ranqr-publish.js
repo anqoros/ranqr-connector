@@ -91,6 +91,8 @@ module.exports = async (req, res) => {
 
     return res.status(201).json({ published_url: publishedUrl, status, id: slug });
   } catch (err) {
+    // Vercel throws this when the request body is not valid JSON.
+    if (err.statusCode === 400) return res.status(400).json({ detail: 'Invalid JSON' });
     console.error('ranqr-publish error:', err.message);
     return res.status(500).json({ detail: 'Internal error publishing article' });
   }

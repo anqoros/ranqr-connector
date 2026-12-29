@@ -49,6 +49,10 @@ Ranqr will call the endpoint to test the connection, then you're ready to publis
 - Your deployment is a copy. It does not update itself, so check this page for security fixes from time to time.
 - Found a problem? Email ubong@anqorstudios.com. Please do not open a public issue for it.
 
+## Good to know
+
+A new article shows on `/blog` within about two minutes. Its own link can take a few seconds.
+
 ## Reskinning
 
 Everything visual lives in the `:root` custom properties at the top of `api/_lib/template.js` (`--accent`, `--font-sans`, `--bg`, `--ink`, etc.). Change those, redeploy, done — no template restructuring needed for a basic brand match.

@@ -162,3 +162,17 @@ test('links with & keep working', async () => {
   const { markdownToHtml } = require('../api/_lib/markdown');
   assert.ok(markdownToHtml('[x](https://a.test/?a=1&b=2)').includes('href="https://a.test/?a=1&amp;b=2"'));
 });
+
+// On Vercel, publishing and viewing run as separate instances with separate memory.
+test('a page instance that has not seen a new draft still opens its private link', async () => {
+  const made = await post(article({ title: 'Fresh draft', status: 'draft' }));
+  const paths = ['../api/_lib/blob-store', '../api/blog-post'].map((p) => require.resolve(p));
+  paths.forEach((p) => delete require.cache[p]);
+  const otherPage = require('../api/blog-post');
+  await call(otherPage, { query: { slug: 'warm-up' } });
+  const next = await post(article({ title: 'Fresher draft', status: 'draft' }));
+  // Different instance: it never saw the write above.
+  const preview = new URL(next.body.published_url).searchParams.get('preview');
+  assert.equal((await call(otherPage, { query: { slug: next.body.id, preview } })).status, 200);
+  assert.equal((await call(otherPage, { query: { slug: made.body.id, preview } })).status, 404);
+});
