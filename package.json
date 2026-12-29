@@ -4,6 +4,12 @@
   "private": true,
   "description": "One-click Ranqr publish endpoint + blog, deployable to Vercel with no database and no GitHub token required.",
   "dependencies": {
-    "@vercel/blob": "^1.0.0"
+    "@vercel/blob": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
   }
 }

@@ -25,7 +25,7 @@ That's the entire setup. No token to generate, no dashboard to configure afterwa
 
 | Variable | Required | What to put |
 | --- | --- | --- |
-| `RANQR_API_KEY` | Yes | Any long random string you make up right now — this is the password Ranqr will use to publish to your site. Save it, you'll need it again in step 2 below. |
+| `RANQR_API_KEY` | Yes | A long random string, at least 20 characters. Use a password generator. Shorter keys are refused. This is the password Ranqr will use to publish to your site. Save it, you'll need it again in step 2 below. |
 | `SITE_URL` | Yes | Your site's full URL, e.g. `https://example.com` (no trailing slash). |
 | `SITE_NAME` | Yes | The name shown in the blog header, e.g. `Acme Co`. |
 
@@ -40,6 +40,14 @@ In Ranqr's connect screen, enter:
 - **API key:** the `RANQR_API_KEY` value you set above
 
 Ranqr will call the endpoint to test the connection, then you're ready to publish — manually or on Ranqr's daily auto-publish schedule.
+
+## Security
+
+- Only someone with your `RANQR_API_KEY` can publish. Keep it private. If it leaks, change it in Vercel, redeploy, and update it in Ranqr.
+- Draft links carry a private code. Anyone you send the link to can open that draft.
+- Posts, drafts included, are kept in one public-access Blob file at a random address that no page shows. Do not put secrets in a draft.
+- Your deployment is a copy. It does not update itself, so check this page for security fixes from time to time.
+- Found a problem? Email ubong@anqorstudios.com. Please do not open a public issue for it.
 
 ## Reskinning
 

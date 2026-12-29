@@ -1,13 +1,12 @@
-const { readPosts } = require('./_lib/blob-store');
+const { readPostsForPages } = require('./_lib/blob-store');
 const { renderIndexPage } = require('./_lib/blog-builder');
+const { sendHtml } = require('./_lib/http');
 
 module.exports = async (req, res) => {
   try {
-    const posts = await readPosts();
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.status(200).send(renderIndexPage(posts));
+    return sendHtml(res, 200, renderIndexPage(await readPostsForPages()));
   } catch (err) {
     console.error('blog-index error:', err.message);
-    return res.status(500).send('Error loading blog.');
+    return sendHtml(res, 500, 'Error loading blog.', 'no-store');
   }
 };

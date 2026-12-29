@@ -8,17 +8,31 @@
 // plus allowOverwrite:true (required as of @vercel/blob v2, which refuses to
 // overwrite by default) keeps posts.json at one stable pathname.
 
-const { put, list } = require('@vercel/blob');
+const { put, get } = require('@vercel/blob');
 
 const POSTS_PATHNAME = 'posts.json';
+const PAGE_CACHE_MS = 60 * 1000;
 
+let pageCache = null; // { posts, at }
+
+// Always the latest list, straight from storage. Publishing must use this:
+// the CDN copy can be a minute old, and writing back an old list would erase
+// the article published just before.
+// ponytail: two publishes at the same instant can still lose one; use put()'s
+// ifMatch if Ranqr ever publishes to one site in parallel.
 async function readPosts() {
-  const { blobs } = await list({ prefix: POSTS_PATHNAME, limit: 1 });
-  const entry = blobs.find((b) => b.pathname === POSTS_PATHNAME);
-  if (!entry) return [];
-  const res = await fetch(entry.url);
-  if (!res.ok) throw new Error(`Failed to read ${POSTS_PATHNAME} from Blob (${res.status})`);
-  return res.json();
+  const found = await get(POSTS_PATHNAME, { access: 'public', useCache: false });
+  if (!found) return [];
+  return new Response(found.stream).json();
+}
+
+// For visitor pages. A flood of visits reads storage once a minute per running
+// instance, not once per visit, so it cannot run up the site owner's usage.
+async function readPostsForPages() {
+  if (!pageCache || Date.now() - pageCache.at > PAGE_CACHE_MS) {
+    pageCache = { posts: await readPosts(), at: Date.now() };
+  }
+  return pageCache.posts;
 }
 
 async function writePosts(posts) {
@@ -27,8 +41,9 @@ async function writePosts(posts) {
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: 'application/json',
-    cacheControlMaxAge: 0,
+    cacheControlMaxAge: 60,
   });
+  pageCache = { posts, at: Date.now() };
 }
 
-module.exports = { readPosts, writePosts };
+module.exports = { readPosts, readPostsForPages, writePosts };

@@ -8,21 +8,20 @@
 // Protocol matches ranqr/publishers/custom_api.py exactly: GET is a bearer
 // token connection test, POST publishes an article.
 
-const crypto = require('crypto');
 const { markdownToHtml } = require('./_lib/markdown');
 const { sanitizeArticle } = require('./_lib/sanitize');
-const { slugify, uniqueSlug, readTimeFor } = require('./_lib/blog-builder');
+const { uniqueSlug, readTimeFor } = require('./_lib/blog-builder');
 const { readPosts, writePosts } = require('./_lib/blob-store');
 const { SITE_URL } = require('./_lib/template');
+const { sameSecret, apiKey, previewToken } = require('./_lib/http');
+
+const isText = (v) => typeof v === 'string' && v.trim() !== '';
 
 function checkAuth(req) {
   const header = req.headers.authorization || '';
   const match = header.match(/^Bearer\s+(.+)$/i);
-  if (!match) return false;
-  const provided = Buffer.from(match[1]);
-  const expected = Buffer.from(process.env.RANQR_API_KEY || '');
-  if (provided.length !== expected.length) return false;
-  return crypto.timingSafeEqual(provided, expected);
+  const key = apiKey();
+  return Boolean(match && key) && sameSecret(match[1], key);
 }
 
 function todayIso() {
@@ -48,20 +47,28 @@ module.exports = async (req, res) => {
     const { title, meta_description: metaDescription, body_markdown: bodyMarkdown } = body;
     const status = body.status === 'draft' ? 'draft' : 'published';
 
-    if (!title || !metaDescription || !bodyMarkdown) {
-      return res.status(400).json({ detail: 'title, meta_description and body_markdown are required' });
+    // A broken FAQ entry is dropped, not a reason to refuse the whole article.
+    const faqItems = (Array.isArray(body.faq_items) ? body.faq_items : []).filter(
+      (f) => f && isText(f.question) && isText(f.answer)
+    );
+
+    if (![title, metaDescription, bodyMarkdown].every(isText)) {
+      return res.status(400).json({ detail: 'title, meta_description and body_markdown are required text' });
+    }
+    if (body.slug != null && typeof body.slug !== 'string') {
+      return res.status(400).json({ detail: 'slug must be text' });
     }
 
     const sanitized = sanitizeArticle({
       title,
       meta_description: metaDescription,
       body_markdown: bodyMarkdown,
-      faq_items: Array.isArray(body.faq_items) ? body.faq_items : [],
+      faq_items: faqItems,
     });
 
     const posts = await readPosts();
     const existingSlugs = new Set(posts.map((p) => p.slug));
-    const desiredSlug = body.slug && String(body.slug).trim() ? body.slug : sanitized.title;
+    const desiredSlug = isText(body.slug) ? body.slug : sanitized.title;
     const slug = uniqueSlug(desiredSlug, existingSlugs);
 
     const bodyHtml = markdownToHtml(sanitized.body_markdown);
@@ -81,7 +88,7 @@ module.exports = async (req, res) => {
     await writePosts([newPost, ...posts]);
 
     const publishedUrl =
-      status === 'published' ? `${SITE_URL}/blog/${slug}` : `${SITE_URL}/blog/${slug}?preview=1`;
+      status === 'published' ? `${SITE_URL}/blog/${slug}` : `${SITE_URL}/blog/${slug}?preview=${previewToken(slug)}`;
 
     return res.status(201).json({ published_url: publishedUrl, status, id: slug });
   } catch (err) {
