@@ -5,8 +5,7 @@
 // only credential a non-technical user ever has to type in by hand is the
 // Ranqr API key itself.
 //
-// Protocol matches ranqr/publishers/custom_api.py exactly: GET is a bearer
-// token connection test, POST publishes an article.
+// GET is a bearer-key connection test, POST publishes an article.
 
 const { markdownToHtml } = require('./_lib/markdown');
 const { sanitizeArticle } = require('./_lib/sanitize');

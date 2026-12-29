@@ -2,10 +2,15 @@ const { readPostsForPages } = require('./_lib/blob-store');
 const { renderPostPage } = require('./_lib/blog-builder');
 const { sendHtml, isPreviewAllowed } = require('./_lib/http');
 
+const MISS_RETRY_MS = 5 * 1000;
+
 module.exports = async (req, res) => {
   try {
     const { slug, preview } = req.query;
-    const post = (await readPostsForPages()).find((p) => p.slug === slug);
+    const find = (posts) => posts.find((p) => p.slug === slug);
+    // Not found may mean "published seconds ago elsewhere": look again, but at
+    // most once every 5 seconds so made-up addresses cannot flood storage.
+    const post = find(await readPostsForPages()) || find(await readPostsForPages(MISS_RETRY_MS));
     const isDraft = Boolean(post) && post.status === 'draft';
 
     if (!post || (isDraft && !isPreviewAllowed(post.slug, preview))) {

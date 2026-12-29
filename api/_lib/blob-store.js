@@ -13,37 +13,42 @@ const { put, get } = require('@vercel/blob');
 const POSTS_PATHNAME = 'posts.json';
 const PAGE_CACHE_MS = 60 * 1000;
 
-let pageCache = null; // { posts, at }
+let pageCache = null; // { posts: Promise, at }
 
 // Always the latest list, straight from storage. Publishing must use this:
 // the CDN copy can be a minute old, and writing back an old list would erase
-// the article published just before.
+// the article published just before. The library honours useCache:false for
+// PRIVATE storage only, which also keeps drafts out of a public file.
 // ponytail: two publishes at the same instant can still lose one; use put()'s
 // ifMatch if Ranqr ever publishes to one site in parallel.
 async function readPosts() {
-  const found = await get(POSTS_PATHNAME, { access: 'public', useCache: false });
+  const found = await get(POSTS_PATHNAME, { access: 'private', useCache: false });
   if (!found) return [];
   return new Response(found.stream).json();
 }
 
-// For visitor pages. A flood of visits reads storage once a minute per running
-// instance, not once per visit, so it cannot run up the site owner's usage.
-async function readPostsForPages() {
-  if (!pageCache || Date.now() - pageCache.at > PAGE_CACHE_MS) {
-    pageCache = { posts: await readPosts(), at: Date.now() };
+// For visitor pages. The pending read is shared, so a flood of visits costs
+// one storage read per maxAgeMs per running instance, not one per visit.
+function readPostsForPages(maxAgeMs = PAGE_CACHE_MS) {
+  if (!pageCache || Date.now() - pageCache.at > maxAgeMs) {
+    const entry = { posts: readPosts(), at: Date.now() };
+    entry.posts.catch(() => {
+      if (pageCache === entry) pageCache = null;
+    });
+    pageCache = entry;
   }
   return pageCache.posts;
 }
 
 async function writePosts(posts) {
   await put(POSTS_PATHNAME, JSON.stringify(posts, null, 2), {
-    access: 'public',
+    access: 'private',
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: 'application/json',
     cacheControlMaxAge: 60,
   });
-  pageCache = { posts, at: Date.now() };
+  pageCache = { posts: Promise.resolve(posts), at: Date.now() };
 }
 
 module.exports = { readPosts, readPostsForPages, writePosts };

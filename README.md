@@ -13,7 +13,7 @@ A one-click Vercel deployment that gives any website a working [Ranqr](https://r
 
 1. Click **Deploy**:
 
-   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fanqoros%2Franqr-connector&project-name=ranqr-connector&repository-name=ranqr-connector&env=RANQR_API_KEY,SITE_URL,SITE_NAME&envDescription=RANQR_API_KEY%20is%20the%20key%20you%27ll%20paste%20into%20Ranqr%27s%20connect%20screen.%20SITE_URL%20and%20SITE_NAME%20control%20how%20the%20blog%20identifies%20itself.&envLink=https%3A%2F%2Fgithub.com%2Fanqoros%2Franqr-connector%23environment-variables&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22public%22%7D%5D)
+   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fanqoros%2Franqr-connector&project-name=ranqr-connector&repository-name=ranqr-connector&env=RANQR_API_KEY,SITE_URL,SITE_NAME&envDescription=RANQR_API_KEY%20is%20the%20key%20you%27ll%20paste%20into%20Ranqr%27s%20connect%20screen.%20SITE_URL%20and%20SITE_NAME%20control%20how%20the%20blog%20identifies%20itself.&envLink=https%3A%2F%2Fgithub.com%2Fanqoros%2Franqr-connector%23environment-variables&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D)
 
 2. Sign in with (or connect) GitHub when Vercel asks — this is Vercel's own screen, not a separate account to set up.
 3. Fill in the three fields it asks for (see below). Nothing else.
@@ -45,7 +45,7 @@ Ranqr will call the endpoint to test the connection, then you're ready to publis
 
 - Only someone with your `RANQR_API_KEY` can publish. Keep it private. If it leaks, change it in Vercel, redeploy, and update it in Ranqr.
 - Draft links carry a private code. Anyone you send the link to can open that draft.
-- Posts, drafts included, are kept in one public-access Blob file at a random address that no page shows. Do not put secrets in a draft.
+- Posts and drafts are kept in a private Blob store. It must be private: the connector does not work with a public one.
 - Your deployment is a copy. It does not update itself, so check this page for security fixes from time to time.
 - Found a problem? Email ubong@anqorstudios.com. Please do not open a public issue for it.
 

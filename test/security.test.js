@@ -1,20 +1,33 @@
 // Attacks the endpoints with Blob storage faked in memory. Run: npm test
 const { test } = require('node:test');
 const assert = require('node:assert');
-const Module = require('module');
 
 const KEY = 'k'.repeat(32);
 process.env.RANQR_API_KEY = KEY;
 process.env.SITE_URL = 'https://site.test';
 
+process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_fakestore_fakesecret';
+
+// The real @vercel/blob runs; only the network is faked. Like Vercel's CDN, a
+// plain read keeps returning the first copy it saw. Only cache=0 on a private
+// blob reaches the latest one.
 let stored = null;
+let cdnCopy = null;
 let storageReads = 0;
-const fakeBlob = {
-  get: async () => { storageReads += 1; return stored && { statusCode: 200, stream: new Response(stored).body }; },
-  put: async (_name, text) => { stored = text; },
+let failReads = false;
+global.fetch = async (input, init = {}) => {
+  const url = new URL(String(input));
+  if ((init.method || 'GET') === 'PUT') {
+    stored = typeof init.body === 'string' ? init.body : await new Response(init.body).text();
+    return Response.json({ url: 'https://fakestore.private.blob.vercel-storage.com/posts.json', pathname: 'posts.json' });
+  }
+  storageReads += 1;
+  if (failReads) return new Response('', { status: 503 });
+  const fresh = url.hostname.includes('.private.') && url.searchParams.get('cache') === '0';
+  if (!fresh) cdnCopy = cdnCopy || stored;
+  const text = fresh ? stored : cdnCopy;
+  return text ? new Response(text) : new Response('', { status: 404 });
 };
-const load = Module._load;
-Module._load = (id, ...rest) => (id === '@vercel/blob' ? fakeBlob : load(id, ...rest));
 
 const publish = require('../api/ranqr-publish');
 const page = require('../api/blog-post');
@@ -123,4 +136,29 @@ test('publishing reads the latest list, so quick publishes keep every article', 
   for (let i = 0; i < 5; i += 1) slugs.add((await post(article({ title: 'Same title' }))).body.id);
   assert.equal(slugs.size, 5);
   assert.equal(JSON.parse(stored).length, before + 5);
+});
+
+test('100 visits at the same moment share one storage read', async () => {
+  delete require.cache[require.resolve('../api/_lib/blob-store')];
+  const { readPostsForPages } = require('../api/_lib/blob-store');
+  storageReads = 0;
+  await Promise.all(Array.from({ length: 100 }, () => readPostsForPages()));
+  assert.equal(storageReads, 1);
+});
+
+test('a storage failure is not remembered, and never wipes posts', async () => {
+  delete require.cache[require.resolve('../api/_lib/blob-store')];
+  const { readPostsForPages } = require('../api/_lib/blob-store');
+  const before = stored;
+  failReads = true;
+  await assert.rejects(readPostsForPages());
+  assert.equal((await post(article())).status, 500);
+  failReads = false;
+  assert.equal(stored, before);
+  assert.ok((await readPostsForPages()).length > 0);
+});
+
+test('links with & keep working', async () => {
+  const { markdownToHtml } = require('../api/_lib/markdown');
+  assert.ok(markdownToHtml('[x](https://a.test/?a=1&b=2)').includes('href="https://a.test/?a=1&amp;b=2"'));
 });
