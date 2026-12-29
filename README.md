@@ -65,3 +65,7 @@ vercel dev
 ```
 
 Requires `BLOB_READ_WRITE_TOKEN` in a local `.env` (pull it with `vercel env pull` after linking the project) to exercise publish locally.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
