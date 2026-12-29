@@ -99,7 +99,7 @@ function pageShell({ title, metaDescription, canonicalUrl, bodyHtml, noindex = f
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escAttr(title)}</title>
 <meta name="description" content="${escAttr(metaDescription)}" />
-<link rel="canonical" href="${canonicalUrl}" />
+<link rel="canonical" href="${escAttr(canonicalUrl)}" />
 ${noindex ? '<meta name="robots" content="noindex, nofollow" />' : ''}
 <meta property="og:title" content="${escAttr(title)}" />
 <meta property="og:description" content="${escAttr(metaDescription)}" />

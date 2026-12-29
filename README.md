@@ -13,7 +13,7 @@ A one-click Vercel deployment that gives any website a working [Ranqr](https://r
 
 1. Click **Deploy**:
 
-   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fanqoros%2Franqr-connector&project-name=ranqr-connector&repository-name=ranqr-connector&env=RANQR_API_KEY,SITE_URL,SITE_NAME&envDescription=RANQR_API_KEY%20is%20the%20key%20you%27ll%20paste%20into%20Ranqr%27s%20connect%20screen.%20SITE_URL%20and%20SITE_NAME%20control%20how%20the%20blog%20identifies%20itself.&envLink=https%3A%2F%2Fgithub.com%2Fanqoros%2Franqr-connector%23environment-variables&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22public%22%7D%5D)
+   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fanqoros%2Franqr-connector&project-name=ranqr-connector&repository-name=ranqr-connector&env=RANQR_API_KEY,SITE_URL,SITE_NAME&envDescription=RANQR_API_KEY%20is%20the%20key%20you%27ll%20paste%20into%20Ranqr%27s%20connect%20screen.%20SITE_URL%20and%20SITE_NAME%20control%20how%20the%20blog%20identifies%20itself.&envLink=https%3A%2F%2Fgithub.com%2Fanqoros%2Franqr-connector%23environment-variables&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D)
 
 2. Sign in with (or connect) GitHub when Vercel asks — this is Vercel's own screen, not a separate account to set up.
 3. Fill in the three fields it asks for (see below). Nothing else.
@@ -25,7 +25,7 @@ That's the entire setup. No token to generate, no dashboard to configure afterwa
 
 | Variable | Required | What to put |
 | --- | --- | --- |
-| `RANQR_API_KEY` | Yes | Any long random string you make up right now — this is the password Ranqr will use to publish to your site. Save it, you'll need it again in step 2 below. |
+| `RANQR_API_KEY` | Yes | A long random string, at least 20 characters. Use a password generator. Shorter keys are refused. This is the password Ranqr will use to publish to your site. Save it, you'll need it again in step 2 below. |
 | `SITE_URL` | Yes | Your site's full URL, e.g. `https://example.com` (no trailing slash). |
 | `SITE_NAME` | Yes | The name shown in the blog header, e.g. `Acme Co`. |
 
@@ -41,6 +41,18 @@ In Ranqr's connect screen, enter:
 
 Ranqr will call the endpoint to test the connection, then you're ready to publish — manually or on Ranqr's daily auto-publish schedule.
 
+## Security
+
+- Only someone with your `RANQR_API_KEY` can publish. Keep it private. If it leaks, change it in Vercel, redeploy, and update it in Ranqr.
+- Draft links carry a private code. Anyone you send the link to can open that draft.
+- Posts and drafts are kept in a private Blob store. It must be private: the connector does not work with a public one.
+- Your deployment is a copy. It does not update itself, so check this page for security fixes from time to time.
+- Found a problem? Email ubong@anqorstudios.com. Please do not open a public issue for it.
+
+## Good to know
+
+A new article shows on `/blog` within about two minutes. Its own link can take a few seconds.
+
 ## Reskinning
 
 Everything visual lives in the `:root` custom properties at the top of `api/_lib/template.js` (`--accent`, `--font-sans`, `--bg`, `--ink`, etc.). Change those, redeploy, done — no template restructuring needed for a basic brand match.
@@ -53,3 +65,7 @@ vercel dev
 ```
 
 Requires `BLOB_READ_WRITE_TOKEN` in a local `.env` (pull it with `vercel env pull` after linking the project) to exercise publish locally.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

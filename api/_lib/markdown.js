@@ -1,10 +1,6 @@
-// Deliberately narrow markdown -> HTML converter, not a general CommonMark
-// implementation. Ranqr's content_engine.py prompt spec (see that repo)
-// asks for exactly: ## / ### headings, paragraphs, bullet lists, and
-// **bold**/*italic* inline emphasis. A hand-rolled converter that only
-// understands that subset is more predictable here than a general-purpose
-// library that might emit a different HTML shape than the site's fixed CSS
-// (.post-body h2/p/ul) expects.
+// Deliberately narrow markdown -> HTML converter, not full CommonMark. It covers
+// what Ranqr sends: headings, paragraphs, bullet lists, bold, italic, code and
+// links. Everything is escaped first, so raw HTML in an article never survives.
 
 function escapeHtml(s) {
   return String(s)
@@ -21,8 +17,9 @@ function inline(text) {
   out = out.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, '<em>$1</em>');
   out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
   out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, label, href) => {
-    const safeHref = /^https?:\/\//.test(href) ? href : '#';
-    return `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener">${label}</a>`;
+    // Already escaped above. Tags added by the bold/italic/code steps are removed.
+    const safeHref = /^https?:\/\//.test(href) ? href.replace(/<[^>]*>/g, '') : '#';
+    return `<a href="${safeHref}" target="_blank" rel="noopener">${label}</a>`;
   });
   return out;
 }

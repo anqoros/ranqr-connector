@@ -45,7 +45,6 @@ function faqSchemaNode(items) {
 // post: { slug, title, meta_description, body_html, faq_items, date, read, status }
 function renderPostPage(post) {
   const url = `${SITE_URL}/blog/${post.slug}`;
-  const canonicalUrl = post.status === 'draft' ? `${url}?preview=1` : url;
   const schemaGraph = [
     {
       '@type': 'BlogPosting',
@@ -70,7 +69,7 @@ function renderPostPage(post) {
   return pageShell({
     title: `${post.title}`,
     metaDescription: post.meta_description,
-    canonicalUrl,
+    canonicalUrl: url,
     bodyHtml: body,
     noindex: post.status === 'draft',
     schemaGraph,

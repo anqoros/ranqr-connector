@@ -1,10 +1,5 @@
-// Third, redundant em-dash gate. Ranqr's own pipeline already enforces this
-// twice (a generation-prompt instruction, plus a mechanical regex strip that
-// runs unconditionally even if Ranqr's own LLM edit pass fails — see
-// ranqr/content_qa.py in the Ranqr repo). This is not compensating for a
-// known gap; it's this endpoint refusing to trust a remote caller, however
-// solid, at its own boundary. Same replacement strategy as Ranqr's own
-// strip_em_dashes(), so behavior is consistent end to end.
+// Replaces em dashes with commas. Ranqr already does this; the endpoint repeats
+// it because it should not have to trust what it is sent.
 
 const EM_DASH = '—';
 
